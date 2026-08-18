@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Explore the Universe — interactive Three.js solar system, galaxies, and cosmic web" />
+    <title>Universe Explorer — Solar System to Cosmic Web</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="canvas"></canvas>
+
+      <!-- Loading screen -->
+      <div id="loader" class="loader">
+        <div class="loader-inner">
+          <div class="orbit-spinner">
+            <div class="sun-core"></div>
+            <div class="orbit o1"><span></span></div>
+            <div class="orbit o2"><span></span></div>
+            <div class="orbit o3"><span></span></div>
+          </div>
+          <h1 class="loader-title">UNIVERSE</h1>
+          <p class="loader-sub">Initializing cosmic cartography…</p>
+          <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <p id="progress-text" class="progress-text">0%</p>
+        </div>
+      </div>
+
+      <!-- Warp overlay -->
+      <div id="warp-overlay" class="warp-overlay"></div>
+
+      <!-- Top bar -->
+      <header id="top-bar" class="glass top-bar hidden-ui">
+        <div class="brand">
+          <span class="brand-icon">◈</span>
+          <span class="brand-text">UNIVERSE EXPLORER</span>
+        </div>
+        <div class="search-wrap">
+          <input id="planet-search" type="search" placeholder="Search galaxy, star, planet, nebula…" autocomplete="off" />
+          <ul id="search-results" class="search-results"></ul>
+        </div>
+        <div class="top-actions">
+          <button id="btn-fullscreen" class="icon-btn" title="Fullscreen">⛶</button>
+          <button id="btn-screenshot" class="icon-btn" title="Screenshot">📷</button>
+          <button id="btn-audio" class="icon-btn" title="Toggle audio">🔊</button>
+        </div>
+      </header>
+
+      <!-- Scale HUD -->
+      <div id="scale-hud" class="hud scale-hud hidden-ui">
+        <span class="scale-level">Solar System</span>
+        <span class="scale-dist">—</span>
+      </div>
+
+      <!-- Planet selection panel -->
+      <aside id="planet-panel" class="glass side-panel left hidden-ui">
+        <h2 class="panel-title">SOLAR SYSTEM</h2>
+        <div id="planet-list" class="planet-list"></div>
+      </aside>
+
+      <!-- Navigation / universe map panel -->
+      <aside id="nav-panel" class="glass nav-panel hidden-ui">
+        <h2 class="panel-title">UNIVERSE MAP</h2>
+        <div class="map-levels">
+          <button type="button" class="nav-btn" data-map-level="solar">☉ Solar System</button>
+          <button type="button" class="nav-btn" data-map-level="stellar">✦ Nearby Stars</button>
+          <button type="button" class="nav-btn" data-map-level="galactic">🌀 Milky Way</button>
+          <button type="button" class="nav-btn" data-map-level="localGroup">🌌 Local Group</button>
+          <button type="button" class="nav-btn" data-map-level="cosmic">🕸 Cosmic Web</button>
+        </div>
+        <h2 class="panel-title" style="margin-top:0.9rem">BOOKMARKS</h2>
+        <div id="bookmark-list" class="bookmark-list"></div>
+        <div class="nav-actions">
+          <button type="button" id="btn-hyperjump" class="primary-btn compact">Hyper Jump</button>
+          <button type="button" id="btn-cinematic" class="secondary-btn compact">Cinematic</button>
+        </div>
+      </aside>
+
+      <!-- Stats panel -->
+      <aside id="stats-panel" class="glass stats-panel hidden-ui">
+        <div class="stat-mini"><span>Scale</span><b>—</b></div>
+      </aside>
+
+      <!-- Minimap -->
+      <div id="minimap" class="minimap glass hidden-ui visible">
+        <div class="mm-ring" data-level="0"></div>
+        <div class="mm-ring" data-level="1"></div>
+        <div class="mm-ring" data-level="2"></div>
+        <div class="mm-ring" data-level="3"></div>
+        <div class="mm-ring" data-level="4"></div>
+        <div class="mm-ring" data-level="5"></div>
+        <div class="mm-core" title="You"></div>
+        <span class="mm-label">SCALE</span>
+      </div>
+
+      <!-- Info panel -->
+      <aside id="info-panel" class="glass side-panel right hidden-ui collapsed">
+        <button id="info-close" class="close-btn" title="Close">×</button>
+        <div id="info-image" class="info-image"></div>
+        <h2 id="info-name" class="info-name">—</h2>
+        <p id="info-type" class="info-type"></p>
+        <div id="info-stats" class="info-stats"></div>
+        <div id="info-atmosphere" class="info-block">
+          <h3>Details</h3>
+          <p id="info-atm-text"></p>
+        </div>
+        <div id="info-facts" class="info-block">
+          <h3>Scientific Notes</h3>
+          <ul id="info-facts-list"></ul>
+        </div>
+        <button id="btn-focus-planet" class="primary-btn">Focus Camera</button>
+        <button id="btn-narrate" class="secondary-btn">🔊 Narrate</button>
+      </aside>
+
+      <!-- Bottom controls -->
+      <footer id="bottom-bar" class="glass bottom-bar hidden-ui">
+        <div class="control-group">
+          <button id="btn-pause" class="control-btn" title="Pause/Resume">⏸</button>
+          <button id="btn-reset-cam" class="control-btn" title="Reset camera">⌂</button>
+          <button id="btn-fly" class="control-btn" title="Spaceship mode">🚀</button>
+          <button id="btn-warp" class="control-btn" title="Warp speed">⚡</button>
+        </div>
+
+        <div class="slider-group">
+          <label for="time-scale">Time Scale</label>
+          <input id="time-scale" type="range" min="0" max="100" value="20" />
+          <span id="time-scale-val">1×</span>
+        </div>
+
+        <div class="toggle-group">
+          <label class="toggle"><input type="checkbox" id="tog-orbits" checked /><span>Orbits</span></label>
+          <label class="toggle"><input type="checkbox" id="tog-labels" checked /><span>Labels</span></label>
+          <label class="toggle"><input type="checkbox" id="tog-stars" checked /><span>Stars</span></label>
+          <label class="toggle"><input type="checkbox" id="tog-constellations" /><span>Constellations</span></label>
+          <label class="toggle"><input type="checkbox" id="tog-auto-rotate" /><span>Auto-rotate</span></label>
+          <label class="toggle"><input type="checkbox" id="tog-measure" /><span>Measure</span></label>
+        </div>
+
+        <div class="mode-group">
+          <select id="scale-mode" title="Scale mode">
+            <option value="educational">Educational Scale</option>
+            <option value="real">Real Scale</option>
+          </select>
+          <select id="special-mode" title="Special modes">
+            <option value="none">Normal</option>
+            <option value="solar-eclipse">Solar Eclipse</option>
+            <option value="lunar-eclipse">Lunar Eclipse</option>
+            <option value="blackhole">Black Hole</option>
+          </select>
+        </div>
+      </footer>
+
+      <!-- HUD overlays -->
+      <div id="fps-counter" class="hud fps hidden-ui">FPS: --</div>
+      <div id="mode-badge" class="hud mode-badge hidden-ui"></div>
+      <div id="measure-hud" class="hud measure-hud hidden-ui"></div>
+      <div id="labels-container" class="labels-container"></div>
+
+      <!-- Toast notifications -->
+      <div id="toast" class="toast"></div>
+
+      <!-- Crosshair for fly mode -->
+      <div id="crosshair" class="crosshair hidden">+</div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
